@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Mark Lai" />
+
+<meta name="date" content="2026-05-13" />
+
+<title>Comparing Different Multilevel Bootstrapping Methods</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Comparing Different Multilevel
+Bootstrapping Methods</h1>
+<h4 class="author">Mark Lai</h4>
+<h4 class="date">2026-05-13</h4>
+
+
+
+<div id="data" class="section level2">
+<h2>Data</h2>
+<p>Here I use a synthetic dataset (<code>pop_syn</code>) bundled with
+the package, which mimics the structure of the example data in Hox
+(2010, p. 17). The synthetic data was generated from parameters
+estimated from the original <em>popular</em> dataset.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(lme4)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">library</span>(boot)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">library</span>(bootmlm)</span></code></pre></div>
+<p>For the interest of time, I will select only 30 schools and a few
+students in each school:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">85957</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>pop_sub <span class="ot">&lt;-</span> pop_syn <span class="sc">|&gt;</span> <span class="fu">filter</span>(school <span class="sc">%in%</span> <span class="fu">sample</span>(<span class="fu">unique</span>(school), <span class="dv">30</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="fu">group_by</span>(school) <span class="sc">|&gt;</span> <span class="fu">sample_frac</span>(<span class="at">size =</span> .<span class="dv">25</span>) <span class="sc">|&gt;</span> <span class="fu">ungroup</span>()</span></code></pre></div>
+<p>To illustrate doing bootstrapping to obtain standard error
+(<em>SE</em>) and confidence interval (CI) for the intraclass
+correlation (ICC) of the variable <code>popular</code>, we first fit an
+intercept only model:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>m0 <span class="ot">&lt;-</span> <span class="fu">lmer</span>(popular <span class="sc">~</span> (<span class="dv">1</span> <span class="sc">|</span> school), <span class="at">data =</span> pop_sub)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">summary</span>(m0)</span></code></pre></div>
+<pre><code>## Linear mixed model fit by REML [&#39;lmerMod&#39;]
+## Formula: popular ~ (1 | school)
+##    Data: pop_sub
+## 
+## REML criterion at convergence: 441.8
+## 
+## Scaled residuals: 
+##      Min       1Q   Median       3Q      Max 
+## -1.84638 -0.60538 -0.03404  0.67043  2.42008 
+## 
+## Random effects:
+##  Groups   Name        Variance Std.Dev.
+##  school   (Intercept) 0.9692   0.9845  
+##  Residual             0.7110   0.8432  
+## Number of obs: 152, groups:  school, 30
+## 
+## Fixed effects:
+##             Estimate Std. Error t value
+## (Intercept)   5.2634     0.1925   27.34</code></pre>
+<p>The intraclass correlation is defined as <span class="math display">\[
+\rho = \frac{\tau}{\tau + \sigma^2} = \frac{1}{1 + \sigma^2 / \tau}
+  = \frac{1}{1 + \theta^{-2}},
+\]</span> where <span class="math inline">\(\theta = \sqrt{\tau} /
+\sigma\)</span> is the relative cholesky factor for the random intercept
+term used in <code>lme4</code>. Therefore, we can estimate the ICC
+as:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>(icc0 <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> <span class="fu">getME</span>(m0, <span class="st">&quot;theta&quot;</span>)<span class="sc">^</span>(<span class="sc">-</span><span class="dv">2</span>)))</span></code></pre></div>
+<pre><code>## school.(Intercept) 
+##          0.5768188</code></pre>
+<p>So the ICC is quite large for this data set. However, it is important
+to also quantify the uncertainty of a point estimate. Although there are
+analytic methods to obtain <em>SE</em> and CI for ICC, a reliable
+alternative is to do bootstrapping. We first define the function for
+computing the test statistic:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>icc <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="dv">1</span> <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> x<span class="sc">@</span>theta<span class="sc">^</span>(<span class="sc">-</span><span class="dv">2</span>))</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">icc</span>(m0)</span></code></pre></div>
+<pre><code>## [1] 0.5768188</code></pre>
+<p>Note that I used the <code>@</code> operator for faster extraction.
+With the <code>bootmlm</code> package we can perform various bootstrap
+methods using the <code>bootstrap_mer()</code> function.</p>
+</div>
+<div id="parametric-bootstrap" class="section level2">
+<h2>Parametric Bootstrap</h2>
+<p>We can run parametric bootstrap, which essentially call the
+<code>lme4::bootMer()</code> function. It’s usually recommended to have
+a large number of bootstrap samples (<span class="math inline">\(R\)</span>), especially for CIs with higher
+confidence levels. For illustrative purpose I will use <span class="math inline">\(R = 999\)</span>, but in general 1,999 or more is
+recommended</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  boo_par <span class="ot">&lt;-</span> <span class="fu">bootstrap_mer</span>(m0, icc, <span class="at">nsim =</span> <span class="dv">999</span><span class="dt">L</span>, <span class="at">type =</span> <span class="st">&quot;parametric&quot;</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>)</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>boo_par</span></code></pre></div>
+<pre><code>## 
+## PARAMETRIC BOOTSTRAP
+## 
+## 
+## Call:
+## lme4::bootMer(x = x, FUN = FUN, nsim = nsim, seed = seed, use.u = FALSE, 
+##     type = &quot;parametric&quot;, verbose = FALSE)
+## 
+## 
+## Bootstrap Statistics :
+##      original      bias    std. error
+## t1* 0.5768188 -0.01019232  0.08598194</code></pre>
+<p>As you can see, the <em>SE</em> for the ICC is estimated to be
+0.0859819 with parametric bootstrap.</p>
+<div id="confidence-interval" class="section level3">
+<h3>Confidence interval</h3>
+<p>With parametric bootstrap there are three ways to construct
+confidence intervals via the <code>boot.ci()</code> function from the
+<code>boot</code> package: normal, basic, and percentile. We can use the
+following function:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>boo_par_ci <span class="ot">&lt;-</span> boot<span class="sc">::</span><span class="fu">boot.ci</span>(boo_par, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">&quot;norm&quot;</span>, <span class="st">&quot;basic&quot;</span>, <span class="st">&quot;perc&quot;</span>), </span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>                            <span class="at">index =</span> <span class="dv">1</span><span class="dt">L</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>boo_par_ci</span></code></pre></div>
+<pre><code>## BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+## Based on 999 bootstrap replicates
+## 
+## CALL : 
+## boot::boot.ci(boot.out = boo_par, type = c(&quot;norm&quot;, &quot;basic&quot;, &quot;perc&quot;), 
+##     index = 1)
+## 
+## Intervals : 
+## Level      Normal              Basic              Percentile     
+## 95%   ( 0.4185,  0.7555 )   ( 0.4369,  0.7813 )   ( 0.3723,  0.7167 )  
+## Calculations and Intervals on Original Scale</code></pre>
+</div>
+</div>
+<div id="residual-bootstraps" class="section level2">
+<h2>Residual Bootstraps</h2>
+<p>Whereas parametric bootstrap resamples from independent normal
+distributions, residual bootstrap samples the residuals. Therefore,
+residual bootstrap is expected to be more robust to non-normality.
+<code>bootmlm</code> implements three methods for residual bootstrap:
+differentially reflated residual bootstrap,
+Carpenter-Goldstein-Rashbash’s residual bootstrap (CGR; Carpenter et
+al., 2003), and transformational residual bootstrap by van der Leeden,
+Meijer, and Busin (2008). They are all motivated by the fact that the
+residuals, generally empirical bayes estimates (denoted as <span class="math inline">\(\tilde u\)</span> and <span class="math inline">\(\tilde e\)</span>), are shrinkage estimates and
+have sampling variabilities much smaller than the population random
+effects, <span class="math inline">\(u\)</span> and <span class="math inline">\(e\)</span>.</p>
+<p>The first residual bootstrap rescale <span class="math inline">\(\tilde u\)</span> and <span class="math inline">\(\tilde e\)</span> so that their sampling
+variabilities match those of <span class="math inline">\(u\)</span> and
+<span class="math inline">\(e\)</span> as implied by the model
+estimates. This can be obtained by</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  boo_res <span class="ot">&lt;-</span> <span class="fu">bootstrap_mer</span>(m0, icc, <span class="at">nsim =</span> <span class="dv">999</span><span class="dt">L</span>, <span class="at">type =</span> <span class="st">&quot;residual&quot;</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>)</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>boo_res</span></code></pre></div>
+<pre><code>## 
+## ORDINARY NONPARAMETRIC BOOTSTRAP
+## 
+## 
+## Call:
+## bootstrap_mer(x = m0, FUN = icc, nsim = 999, type = &quot;residual&quot;)
+## 
+## 
+## Bootstrap Statistics :
+##      original       bias    std. error
+## t1* 0.5768188 -0.008674732  0.07221562</code></pre>
+<p>As you can see, the <em>SE</em> for the ICC is estimated to be
+0.0722156 with residual bootstrap.</p>
+<p>The second method, CGR, rescale the sample covariance matrix of the
+<em>realized values</em> of the residuals to match the model-implied
+variance components. This can be obtained by</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>  boo_cgr <span class="ot">&lt;-</span> <span class="fu">bootstrap_mer</span>(m0, icc, <span class="at">nsim =</span> <span class="dv">999</span><span class="dt">L</span>, <span class="at">type =</span> <span class="st">&quot;residual_cgr&quot;</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>)</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>boo_cgr</span></code></pre></div>
+<pre><code>## 
+## ORDINARY NONPARAMETRIC BOOTSTRAP
+## 
+## 
+## Call:
+## bootstrap_mer(x = m0, FUN = icc, nsim = 999, type = &quot;residual_cgr&quot;)
+## 
+## 
+## Bootstrap Statistics :
+##      original       bias    std. error
+## t1* 0.5768188 -0.007783322  0.07040576</code></pre>
+<p>The <em>SE</em> is estimated to be 0.0704058 with CGR bootstrap.</p>
+<p>The third method first transforms the OLS residuals, <span class="math inline">\(\hat r_{ij} = y_{ij} -
+\boldsymbol{x}_{ij} \hat{\boldsymbol{\beta}}\)</span>, by the inverse of
+cholesky factor, <span class="math inline">\(\boldsymbol{L}\)</span>, of
+the model-implied covariance matrix of <span class="math inline">\(\boldsymbol{y}\)</span>, <span class="math inline">\(\hat{\boldsymbol{V}}\)</span>, so that
+theoretically <span class="math inline">\(\boldsymbol{L}^{-1}
+(\boldsymbol{y} - \boldsymbol{X \beta})\)</span> should be independent
+and identically distributed. However, as the true sampling variance of
+<span class="math inline">\(\hat r_{ij}\)</span> is not <span class="math inline">\(\boldsymbol{V}\)</span>, I also provide the option
+<code>corrected_trans = TRUE</code> to do the transformation using the
+theoretically sampling variability of <span class="math inline">\(\hat
+r_{ij}\)</span>.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="co"># Transformation according to V</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>  boo_tra <span class="ot">&lt;-</span> <span class="fu">bootstrap_mer</span>(m0, icc, <span class="at">nsim =</span> <span class="dv">999</span><span class="dt">L</span>, <span class="at">type =</span> <span class="st">&quot;residual_trans&quot;</span>)</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>)</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>boo_tra</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a></span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a><span class="co"># Transformation according to the sampling variance of r</span></span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>  boo_trac <span class="ot">&lt;-</span> <span class="fu">bootstrap_mer</span>(m0, icc, <span class="at">nsim =</span> <span class="dv">999</span><span class="dt">L</span>, <span class="at">type =</span> <span class="st">&quot;residual_trans&quot;</span>, </span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>                            <span class="at">corrected_trans =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a>)</span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>boo_trac</span></code></pre></div>
+<pre><code>## 
+## ORDINARY NONPARAMETRIC BOOTSTRAP
+## 
+## 
+## Call:
+## bootstrap_mer(x = m0, FUN = icc, nsim = 999, type = &quot;residual_trans&quot;)
+## 
+## 
+## Bootstrap Statistics :
+##      original       bias    std. error
+## t1* 0.5768188 -0.009255973  0.07836078</code></pre>
+<pre><code>## 
+## ORDINARY NONPARAMETRIC BOOTSTRAP
+## 
+## 
+## Call:
+## bootstrap_mer(x = m0, FUN = icc, nsim = 999, type = &quot;residual_trans&quot;, 
+##     corrected_trans = TRUE)
+## 
+## 
+## Bootstrap Statistics :
+##      original      bias    std. error
+## t1* 0.5768188 -0.01245717  0.08085008</code></pre>
+<p>The <em>SE</em> is estimated to be 0.0783608 and 0.0808501 with and
+without corrections with the transformational residual bootstrap.</p>
+<div id="confidence-interval-1" class="section level3">
+<h3>Confidence interval</h3>
+<p>With residual bootstrap methods there are four ways to construct
+confidence intervals via the <code>boot.ci()</code> function from the
+<code>boot</code> package, with the addition of the bias-corrected and
+accelarted bootstrap (BCa). We can use the following function:</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="co"># First need to compute the influence values</span></span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a>inf_val <span class="ot">&lt;-</span> <span class="fu">empinf_mer</span>(m0, icc, <span class="at">index =</span> <span class="dv">1</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a></span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a><span class="co"># Residual bootstrap</span></span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a>boo_res_ci <span class="ot">&lt;-</span> boot<span class="sc">::</span><span class="fu">boot.ci</span>(boo_res, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">&quot;norm&quot;</span>, <span class="st">&quot;basic&quot;</span>, <span class="st">&quot;perc&quot;</span>, <span class="st">&quot;bca&quot;</span>), </span>
+<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a>                            <span class="at">index =</span> <span class="dv">1</span><span class="dt">L</span>, <span class="at">L =</span> inf_val)</span>
+<span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a>boo_res_ci</span></code></pre></div>
+<pre><code>## BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+## Based on 999 bootstrap replicates
+## 
+## CALL : 
+## boot::boot.ci(boot.out = boo_res, type = c(&quot;norm&quot;, &quot;basic&quot;, &quot;perc&quot;, 
+##     &quot;bca&quot;), index = 1, L = inf_val)
+## 
+## Intervals : 
+## Level      Normal              Basic         
+## 95%   ( 0.4440,  0.7270 )   ( 0.4583,  0.7456 )  
+## 
+## Level     Percentile            BCa          
+## 95%   ( 0.4080,  0.6953 )   ( 0.4465,  0.7146 )  
+## Calculations and Intervals on Original Scale
+## Some BCa intervals may be unstable</code></pre>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="co"># CGR</span></span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>boo_cgr_ci <span class="ot">&lt;-</span> boot<span class="sc">::</span><span class="fu">boot.ci</span>(boo_cgr, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">&quot;norm&quot;</span>, <span class="st">&quot;basic&quot;</span>, <span class="st">&quot;perc&quot;</span>, <span class="st">&quot;bca&quot;</span>), </span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>                            <span class="at">index =</span> <span class="dv">1</span><span class="dt">L</span>, <span class="at">L =</span> inf_val)</span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a>boo_cgr_ci</span></code></pre></div>
+<pre><code>## BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+## Based on 999 bootstrap replicates
+## 
+## CALL : 
+## boot::boot.ci(boot.out = boo_cgr, type = c(&quot;norm&quot;, &quot;basic&quot;, &quot;perc&quot;, 
+##     &quot;bca&quot;), index = 1, L = inf_val)
+## 
+## Intervals : 
+## Level      Normal              Basic         
+## 95%   ( 0.4466,  0.7226 )   ( 0.4538,  0.7281 )  
+## 
+## Level     Percentile            BCa          
+## 95%   ( 0.4255,  0.6998 )   ( 0.4472,  0.7244 )  
+## Calculations and Intervals on Original Scale
+## Some BCa intervals may be unstable</code></pre>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a><span class="co"># Transformational (no correction)</span></span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>boo_tra_ci <span class="ot">&lt;-</span> boot<span class="sc">::</span><span class="fu">boot.ci</span>(boo_tra, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">&quot;norm&quot;</span>, <span class="st">&quot;basic&quot;</span>, <span class="st">&quot;perc&quot;</span>, <span class="st">&quot;bca&quot;</span>), </span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>                            <span class="at">index =</span> <span class="dv">1</span><span class="dt">L</span>, <span class="at">L =</span> inf_val)</span>
+<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a>boo_tra_ci</span></code></pre></div>
+<pre><code>## BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+## Based on 999 bootstrap replicates
+## 
+## CALL : 
+## boot::boot.ci(boot.out = boo_tra, type = c(&quot;norm&quot;, &quot;basic&quot;, &quot;perc&quot;, 
+##     &quot;bca&quot;), index = 1, L = inf_val)
+## 
+## Intervals : 
+## Level      Normal              Basic         
+## 95%   ( 0.4325,  0.7397 )   ( 0.4570,  0.7664 )  
+## 
+## Level     Percentile            BCa          
+## 95%   ( 0.3872,  0.6966 )   ( 0.4241,  0.7081 )  
+## Calculations and Intervals on Original Scale</code></pre>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="co"># Transformational (with correction)</span></span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a>boo_trac_ci <span class="ot">&lt;-</span> boot<span class="sc">::</span><span class="fu">boot.ci</span>(boo_trac, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">&quot;norm&quot;</span>, <span class="st">&quot;basic&quot;</span>, <span class="st">&quot;perc&quot;</span>, <span class="st">&quot;bca&quot;</span>), </span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a>                             <span class="at">index =</span> <span class="dv">1</span><span class="dt">L</span>, <span class="at">L =</span> inf_val)</span>
+<span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a>boo_trac_ci</span></code></pre></div>
+<pre><code>## BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+## Based on 999 bootstrap replicates
+## 
+## CALL : 
+## boot::boot.ci(boot.out = boo_trac, type = c(&quot;norm&quot;, &quot;basic&quot;, 
+##     &quot;perc&quot;, &quot;bca&quot;), index = 1, L = inf_val)
+## 
+## Intervals : 
+## Level      Normal              Basic         
+## 95%   ( 0.4308,  0.7477 )   ( 0.4498,  0.7624 )  
+## 
+## Level     Percentile            BCa          
+## 95%   ( 0.3913,  0.7038 )   ( 0.4229,  0.7331 )  
+## Calculations and Intervals on Original Scale
+## Some BCa intervals may be unstable</code></pre>
+</div>
+</div>
+<div id="random-effect-block-bootstrap" class="section level2">
+<h2>Random Effect Block Bootstrap</h2>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a>  boo_reb <span class="ot">&lt;-</span> <span class="fu">bootstrap_mer</span>(m0, icc, <span class="at">nsim =</span> <span class="dv">999</span><span class="dt">L</span>, <span class="at">type =</span> <span class="st">&quot;reb&quot;</span>)</span>
+<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a>)</span>
+<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a>boo_reb</span>
+<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a></span>
+<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb28-7"><a href="#cb28-7" tabindex="-1"></a>  boo_rebs <span class="ot">&lt;-</span> <span class="fu">bootstrap_mer</span>(m0, icc, <span class="at">nsim =</span> <span class="dv">999</span><span class="dt">L</span>, <span class="at">type =</span> <span class="st">&quot;reb&quot;</span>, </span>
+<span id="cb28-8"><a href="#cb28-8" tabindex="-1"></a>                            <span class="at">reb_scale =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb28-9"><a href="#cb28-9" tabindex="-1"></a>)</span>
+<span id="cb28-10"><a href="#cb28-10" tabindex="-1"></a>boo_rebs</span></code></pre></div>
+<pre><code>## 
+## ORDINARY NONPARAMETRIC BOOTSTRAP
+## 
+## 
+## Call:
+## bootstrap_mer(x = m0, FUN = icc, nsim = 999, type = &quot;reb&quot;)
+## 
+## 
+## Bootstrap Statistics :
+##      original     bias    std. error
+## t1* 0.5768188 0.06957508  0.06176538</code></pre>
+<pre><code>## 
+## ORDINARY NONPARAMETRIC BOOTSTRAP
+## 
+## 
+## Call:
+## bootstrap_mer(x = m0, FUN = icc, nsim = 999, type = &quot;reb&quot;, reb_scale = TRUE)
+## 
+## 
+## Bootstrap Statistics :
+##      original      bias    std. error
+## t1* 0.5768188 -0.01103587  0.07066787</code></pre>
+<div id="confidence-interval-2" class="section level3">
+<h3>Confidence interval</h3>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a><span class="co"># Only sampling clusters</span></span>
+<span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a>boo_reb_ci <span class="ot">&lt;-</span> boot<span class="sc">::</span><span class="fu">boot.ci</span>(boo_reb, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">&quot;norm&quot;</span>, <span class="st">&quot;basic&quot;</span>, <span class="st">&quot;perc&quot;</span>, <span class="st">&quot;bca&quot;</span>), </span>
+<span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a>                            <span class="at">index =</span> <span class="dv">1</span><span class="dt">L</span>, <span class="at">L =</span> inf_val)</span></code></pre></div>
+<pre><code>## Warning in norm.inter(t, adj.alpha): extreme order statistics used as endpoints</code></pre>
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a>boo_reb_ci</span></code></pre></div>
+<pre><code>## BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+## Based on 999 bootstrap replicates
+## 
+## CALL : 
+## boot::boot.ci(boot.out = boo_reb, type = c(&quot;norm&quot;, &quot;basic&quot;, &quot;perc&quot;, 
+##     &quot;bca&quot;), index = 1, L = inf_val)
+## 
+## Intervals : 
+## Level      Normal              Basic         
+## 95%   ( 0.3862,  0.6283 )   ( 0.4026,  0.6408 )  
+## 
+## Level     Percentile            BCa          
+## 95%   ( 0.5129,  0.7510 )   ( 0.3551,  0.6389 )  
+## Calculations and Intervals on Original Scale
+## Warning : BCa Intervals used Extreme Quantiles
+## Some BCa intervals may be unstable</code></pre>
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" tabindex="-1"></a><span class="co"># Transformational (with correction)</span></span>
+<span id="cb35-2"><a href="#cb35-2" tabindex="-1"></a>boo_rebs_ci <span class="ot">&lt;-</span> boot<span class="sc">::</span><span class="fu">boot.ci</span>(boo_rebs, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">&quot;norm&quot;</span>, <span class="st">&quot;basic&quot;</span>, <span class="st">&quot;perc&quot;</span>, <span class="st">&quot;bca&quot;</span>), </span>
+<span id="cb35-3"><a href="#cb35-3" tabindex="-1"></a>                             <span class="at">index =</span> <span class="dv">1</span><span class="dt">L</span>, <span class="at">L =</span> inf_val)</span>
+<span id="cb35-4"><a href="#cb35-4" tabindex="-1"></a>boo_rebs_ci</span></code></pre></div>
+<pre><code>## BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+## Based on 999 bootstrap replicates
+## 
+## CALL : 
+## boot::boot.ci(boot.out = boo_rebs, type = c(&quot;norm&quot;, &quot;basic&quot;, 
+##     &quot;perc&quot;, &quot;bca&quot;), index = 1, L = inf_val)
+## 
+## Intervals : 
+## Level      Normal              Basic         
+## 95%   ( 0.4493,  0.7264 )   ( 0.4642,  0.7419 )  
+## 
+## Level     Percentile            BCa          
+## 95%   ( 0.4117,  0.6895 )   ( 0.4521,  0.7157 )  
+## Calculations and Intervals on Original Scale
+## Some BCa intervals may be unstable</code></pre>
+</div>
+</div>
+<div id="case-bootstrap" class="section level2">
+<h2>Case Bootstrap</h2>
+<p>With case bootstrap, the observed <em>cases</em> are sampled with
+replacement. However, because of the multilevel structure, we need to
+resample the clusters. Optionally, we can then resample the cases within
+each cluster (using the <code>lv1_resample = TRUE</code> argument).
+Unlike the parametric and residual bootstrap methods, currently
+<code>bootmlm</code> only support the case bootstrap with two
+levels.</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb37-2"><a href="#cb37-2" tabindex="-1"></a>  boo_cas <span class="ot">&lt;-</span> <span class="fu">bootstrap_mer</span>(m0, icc, <span class="at">nsim =</span> <span class="dv">999</span><span class="dt">L</span>, <span class="at">type =</span> <span class="st">&quot;case&quot;</span>)</span>
+<span id="cb37-3"><a href="#cb37-3" tabindex="-1"></a>)</span>
+<span id="cb37-4"><a href="#cb37-4" tabindex="-1"></a>boo_cas</span>
+<span id="cb37-5"><a href="#cb37-5" tabindex="-1"></a></span>
+<span id="cb37-6"><a href="#cb37-6" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb37-7"><a href="#cb37-7" tabindex="-1"></a>  boo_cas1 <span class="ot">&lt;-</span> <span class="fu">bootstrap_mer</span>(m0, icc, <span class="at">nsim =</span> <span class="dv">999</span><span class="dt">L</span>, <span class="at">type =</span> <span class="st">&quot;case&quot;</span>, </span>
+<span id="cb37-8"><a href="#cb37-8" tabindex="-1"></a>                            <span class="at">lv1_resample =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb37-9"><a href="#cb37-9" tabindex="-1"></a>)</span>
+<span id="cb37-10"><a href="#cb37-10" tabindex="-1"></a>boo_cas1</span></code></pre></div>
+<pre><code>## 
+## ORDINARY NONPARAMETRIC BOOTSTRAP
+## 
+## 
+## Call:
+## bootstrap_mer(x = m0, FUN = icc, nsim = 999, type = &quot;case&quot;)
+## 
+## 
+## Bootstrap Statistics :
+##      original      bias    std. error
+## t1* 0.5768188 -0.01577482  0.05671946</code></pre>
+<pre><code>## 
+## ORDINARY NONPARAMETRIC BOOTSTRAP
+## 
+## 
+## Call:
+## bootstrap_mer(x = m0, FUN = icc, nsim = 999, type = &quot;case&quot;, lv1_resample = TRUE)
+## 
+## 
+## Bootstrap Statistics :
+##      original     bias    std. error
+## t1* 0.5768188 0.06758788  0.06112113</code></pre>
+<p>The <em>SE</em> for the ICC is estimated to be 0.0567195 (only
+sampling clusters) and 0.0611211 (sampling also cases) with case
+bootstrap.</p>
+<div id="confidence-interval-3" class="section level3">
+<h3>Confidence interval</h3>
+<p>With case bootstrap the supported CIs are: normal, basic, and
+percentile, and BCa. We can use the following function:</p>
+<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" tabindex="-1"></a><span class="co"># Only sampling clusters</span></span>
+<span id="cb40-2"><a href="#cb40-2" tabindex="-1"></a>boo_cas_ci <span class="ot">&lt;-</span> boot<span class="sc">::</span><span class="fu">boot.ci</span>(boo_cas, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">&quot;norm&quot;</span>, <span class="st">&quot;basic&quot;</span>, <span class="st">&quot;perc&quot;</span>, <span class="st">&quot;bca&quot;</span>), </span>
+<span id="cb40-3"><a href="#cb40-3" tabindex="-1"></a>                            <span class="at">index =</span> <span class="dv">1</span><span class="dt">L</span>, <span class="at">L =</span> inf_val)</span>
+<span id="cb40-4"><a href="#cb40-4" tabindex="-1"></a>boo_cas_ci</span></code></pre></div>
+<pre><code>## BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+## Based on 999 bootstrap replicates
+## 
+## CALL : 
+## boot::boot.ci(boot.out = boo_cas, type = c(&quot;norm&quot;, &quot;basic&quot;, &quot;perc&quot;, 
+##     &quot;bca&quot;), index = 1, L = inf_val)
+## 
+## Intervals : 
+## Level      Normal              Basic         
+## 95%   ( 0.4814,  0.7038 )   ( 0.4953,  0.7223 )  
+## 
+## Level     Percentile            BCa          
+## 95%   ( 0.4314,  0.6583 )   ( 0.4807,  0.6838 )  
+## Calculations and Intervals on Original Scale
+## Some BCa intervals may be unstable</code></pre>
+<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" tabindex="-1"></a><span class="co"># Transformational (with correction)</span></span>
+<span id="cb42-2"><a href="#cb42-2" tabindex="-1"></a>boo_cas1_ci <span class="ot">&lt;-</span> boot<span class="sc">::</span><span class="fu">boot.ci</span>(boo_cas1, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">&quot;norm&quot;</span>, <span class="st">&quot;basic&quot;</span>, <span class="st">&quot;perc&quot;</span>, <span class="st">&quot;bca&quot;</span>), </span>
+<span id="cb42-3"><a href="#cb42-3" tabindex="-1"></a>                             <span class="at">index =</span> <span class="dv">1</span><span class="dt">L</span>, <span class="at">L =</span> inf_val)</span></code></pre></div>
+<pre><code>## Warning in norm.inter(t, adj.alpha): extreme order statistics used as endpoints</code></pre>
+<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" tabindex="-1"></a>boo_cas1_ci</span></code></pre></div>
+<pre><code>## BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+## Based on 999 bootstrap replicates
+## 
+## CALL : 
+## boot::boot.ci(boot.out = boo_cas1, type = c(&quot;norm&quot;, &quot;basic&quot;, 
+##     &quot;perc&quot;, &quot;bca&quot;), index = 1, L = inf_val)
+## 
+## Intervals : 
+## Level      Normal              Basic         
+## 95%   ( 0.3894,  0.6290 )   ( 0.4008,  0.6435 )  
+## 
+## Level     Percentile            BCa          
+## 95%   ( 0.5101,  0.7529 )   ( 0.4189,  0.6407 )  
+## Calculations and Intervals on Original Scale
+## Warning : BCa Intervals used Extreme Quantiles
+## Some BCa intervals may be unstable</code></pre>
+</div>
+</div>
+<div id="summary" class="section level2">
+<h2>Summary</h2>
+<div class="sourceCode" id="cb46"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" tabindex="-1"></a>boo_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;parametric&quot;</span>, <span class="st">&quot;residual&quot;</span>, <span class="st">&quot;cgr&quot;</span>, <span class="st">&quot;trans&quot;</span>, </span>
+<span id="cb46-2"><a href="#cb46-2" tabindex="-1"></a>               <span class="st">&quot;trans (cor)&quot;</span>, <span class="st">&quot;REB&quot;</span>, <span class="st">&quot;REB (scaled)&quot;</span>, </span>
+<span id="cb46-3"><a href="#cb46-3" tabindex="-1"></a>               <span class="st">&quot;case (cluster)&quot;</span>, <span class="st">&quot;case (c + i)&quot;</span>)</span>
+<span id="cb46-4"><a href="#cb46-4" tabindex="-1"></a>boo_lst <span class="ot">&lt;-</span> <span class="fu">list</span>(boo_par, boo_res, boo_cgr, boo_tra, boo_trac, </span>
+<span id="cb46-5"><a href="#cb46-5" tabindex="-1"></a>                boo_reb, boo_rebs, boo_cas, boo_cas1)</span>
+<span id="cb46-6"><a href="#cb46-6" tabindex="-1"></a>boo_ci_lst <span class="ot">&lt;-</span> <span class="fu">list</span>(boo_par_ci, boo_res_ci, boo_cgr_ci, boo_tra_ci, </span>
+<span id="cb46-7"><a href="#cb46-7" tabindex="-1"></a>                   boo_trac_ci, boo_reb_ci, boo_rebs_ci, boo_cas_ci, </span>
+<span id="cb46-8"><a href="#cb46-8" tabindex="-1"></a>                   boo_cas1_ci)</span>
+<span id="cb46-9"><a href="#cb46-9" tabindex="-1"></a></span>
+<span id="cb46-10"><a href="#cb46-10" tabindex="-1"></a>get_ci <span class="ot">&lt;-</span> <span class="cf">function</span>(boo_ci, type) {</span>
+<span id="cb46-11"><a href="#cb46-11" tabindex="-1"></a>  <span class="fu">paste0</span>(<span class="st">&quot;(&quot;</span>, <span class="fu">paste</span>(<span class="fu">comma</span>(<span class="fu">tail</span>(boo_ci[[type]][<span class="dv">1</span>, ], <span class="dv">2</span><span class="dt">L</span>)), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>), <span class="st">&quot;)&quot;</span>)</span>
+<span id="cb46-12"><a href="#cb46-12" tabindex="-1"></a>}</span>
+<span id="cb46-13"><a href="#cb46-13" tabindex="-1"></a></span>
+<span id="cb46-14"><a href="#cb46-14" tabindex="-1"></a>tab <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">boot_type =</span> boo_names, <span class="at">boo =</span> boo_lst, <span class="at">boo_ci =</span> boo_ci_lst) <span class="sc">|&gt;</span></span>
+<span id="cb46-15"><a href="#cb46-15" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">sd =</span> <span class="fu">sapply</span>(boo, \(x) <span class="fu">comma</span>(<span class="fu">sd</span>(x<span class="sc">$</span>t))), </span>
+<span id="cb46-16"><a href="#cb46-16" tabindex="-1"></a>         <span class="at">normal =</span> <span class="fu">sapply</span>(boo_ci, \(x) <span class="fu">get_ci</span>(x, <span class="st">&quot;normal&quot;</span>)), </span>
+<span id="cb46-17"><a href="#cb46-17" tabindex="-1"></a>         <span class="at">basic =</span> <span class="fu">sapply</span>(boo_ci, \(x) <span class="fu">get_ci</span>(x, <span class="st">&quot;basic&quot;</span>)), </span>
+<span id="cb46-18"><a href="#cb46-18" tabindex="-1"></a>         <span class="at">percentile =</span> <span class="fu">sapply</span>(boo_ci, \(x) <span class="fu">get_ci</span>(x, <span class="st">&quot;percent&quot;</span>)), </span>
+<span id="cb46-19"><a href="#cb46-19" tabindex="-1"></a>         <span class="at">bca =</span> <span class="fu">sapply</span>(boo_ci, \(x) <span class="fu">get_ci</span>(x, <span class="st">&quot;bca&quot;</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb46-20"><a href="#cb46-20" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>boo, <span class="sc">-</span>boo_ci)</span>
+<span id="cb46-21"><a href="#cb46-21" tabindex="-1"></a></span>
+<span id="cb46-22"><a href="#cb46-22" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(tab)</span></code></pre></div>
+<table>
+<colgroup>
+<col width="20%" />
+<col width="8%" />
+<col width="17%" />
+<col width="17%" />
+<col width="17%" />
+<col width="17%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">boot_type</th>
+<th align="left">sd</th>
+<th align="left">normal</th>
+<th align="left">basic</th>
+<th align="left">percentile</th>
+<th align="left">bca</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">parametric</td>
+<td align="left">0.086</td>
+<td align="left">(0.42, 0.76)</td>
+<td align="left">(0.44, 0.78)</td>
+<td align="left">(0.37, 0.72)</td>
+<td align="left">(NULL)</td>
+</tr>
+<tr class="even">
+<td align="left">residual</td>
+<td align="left">0.072</td>
+<td align="left">(0.44, 0.73)</td>
+<td align="left">(0.46, 0.75)</td>
+<td align="left">(0.41, 0.70)</td>
+<td align="left">(0.45, 0.71)</td>
+</tr>
+<tr class="odd">
+<td align="left">cgr</td>
+<td align="left">0.07</td>
+<td align="left">(0.45, 0.72)</td>
+<td align="left">(0.45, 0.73)</td>
+<td align="left">(0.43, 0.70)</td>
+<td align="left">(0.45, 0.72)</td>
+</tr>
+<tr class="even">
+<td align="left">trans</td>
+<td align="left">0.078</td>
+<td align="left">(0.43, 0.74)</td>
+<td align="left">(0.46, 0.77)</td>
+<td align="left">(0.39, 0.70)</td>
+<td align="left">(0.42, 0.71)</td>
+</tr>
+<tr class="odd">
+<td align="left">trans (cor)</td>
+<td align="left">0.081</td>
+<td align="left">(0.43, 0.75)</td>
+<td align="left">(0.45, 0.76)</td>
+<td align="left">(0.39, 0.70)</td>
+<td align="left">(0.42, 0.73)</td>
+</tr>
+<tr class="even">
+<td align="left">REB</td>
+<td align="left">0.062</td>
+<td align="left">(0.39, 0.63)</td>
+<td align="left">(0.40, 0.64)</td>
+<td align="left">(0.51, 0.75)</td>
+<td align="left">(0.36, 0.64)</td>
+</tr>
+<tr class="odd">
+<td align="left">REB (scaled)</td>
+<td align="left">0.071</td>
+<td align="left">(0.45, 0.73)</td>
+<td align="left">(0.46, 0.74)</td>
+<td align="left">(0.41, 0.69)</td>
+<td align="left">(0.45, 0.72)</td>
+</tr>
+<tr class="even">
+<td align="left">case (cluster)</td>
+<td align="left">0.057</td>
+<td align="left">(0.48, 0.70)</td>
+<td align="left">(0.50, 0.72)</td>
+<td align="left">(0.43, 0.66)</td>
+<td align="left">(0.48, 0.68)</td>
+</tr>
+<tr class="odd">
+<td align="left">case (c + i)</td>
+<td align="left">0.061</td>
+<td align="left">(0.39, 0.63)</td>
+<td align="left">(0.40, 0.64)</td>
+<td align="left">(0.51, 0.75)</td>
+<td align="left">(0.42, 0.64)</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
